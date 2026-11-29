@@ -21,11 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import TextClause
 
 from ingovo_search.lib.property_price import EFFECTIVE_PROPERTY_PRICE_HUF_SQL
-from ingovo_search.lib.property_status import ACTIVE, PUBLIC_VISIBILITY_SQL
+from ingovo_search.lib.property_status import PUBLIC_VISIBILITY_SQL
 from ingovo_search.recommender.parser_schema import HardFilters
 from ingovo_search.types.errors import DbError
 
-SEARCHABLE_STATUS = ACTIVE
 # The canonical visibility predicate (`status = 'active'` is sargable on the status
 # indexes). Every public candidate SQL statement must use this exact predicate.
 PUBLIC_SEARCH_VISIBILITY_SQL = PUBLIC_VISIBILITY_SQL

@@ -7,7 +7,6 @@ quality is not good enough.
 """
 
 TIER_S_PARSER: str = "gemini-2.5-flash-lite"
-TIER_M_ENRICH: str = "gemini-2.5-flash-lite"
 TIER_L_RERANK: str = "gemini-2.5-flash-lite"
 # Image understanding for the multimodal search entry point (one call per upload
 # batch, cached by image content). `flash-lite` reads photos well enough for the
@@ -25,7 +24,6 @@ TIER_V_IMAGE_QUERY_CHAIN: tuple[str, ...] = (
 )
 
 TIER_S_PARSER_FALLBACK: str = "gemini-2.5-flash"
-TIER_M_ENRICH_FALLBACK: str = "gemini-2.5-flash"
 TIER_L_RERANK_FALLBACK: str = "gemini-2.5-flash"
 TIER_V_IMAGE_QUERY_FALLBACK: str = "gemini-2.5-flash"
 

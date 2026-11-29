@@ -54,10 +54,9 @@ from ingovo_search.recommender.softpref_rules import SOFTPREF_RULES
 #   to 0.8798 on the same 354 ratings (+1.97 pp), with weights unchanged.
 #   The hidden win is in the inputs: Cohere now embeds cleaner text, and the
 #   `quality` term contributes a real signal instead of 0.
-# v0.5: buyer-facing geo precision pass. Geographic intent must dominate over
-# generic text/quality signals, so a Budapest listing cannot outrank a Balaton
+# v0.5 (current): buyer-facing geo precision pass. Geographic intent must dominate
+# over generic text/quality signals, so a Budapest listing cannot outrank a Balaton
 # listing on a Balaton query just because its description is semantically rich.
-WEIGHTS_VERSION = "v0.5"  # bump when any value below changes
 WEIGHTS: dict[str, float] = {
     "content": 0.17,
     "factual": 0.08,
