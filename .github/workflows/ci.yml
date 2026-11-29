@@ -61,3 +61,33 @@ jobs:
       - run: uv sync --locked
       # No keys, no database: integration tests are deselected by default.
       - run: uv run pytest --cov --cov-report=term --cov-fail-under=90
+
+  integration:
+    name: Tests (integration, Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          save-cache: false
+      - run: uv sync --locked
+      # The database of the README's full-stack setup: the image built from
+      # docker/postgres.Dockerfile, with db/schema.sql applied on its first start.
+      - name: Start Postgres (PostGIS + pgvector)
+        run: docker compose up -d postgres
+      # The entrypoint applies the schema on a temporary server that listens on its
+      # Unix socket only; TCP answers once the schema is in and the real server is up.
+      - name: Wait for the database
+        run: |
+          for attempt in $(seq 1 60); do
+            if docker compose exec -T postgres pg_isready -h 127.0.0.1 -U ingovo -d ingovo; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs postgres
+          exit 1
+      # No keys, no seed: the tests insert their own rows and use the mock model clients.
+      - run: uv run pytest -m integration
