@@ -23,6 +23,8 @@ uv run pytest                     # the offline suite
 uv run ingovo-search --offline "2 szobás lakás a 13. kerületben 60 millióig"
 ```
 
+Tests: `uv run pytest --cov` runs 1,323 offline tests and reports 91.6% statement coverage (CI fails below 90%). Another 34 integration tests need Postgres with PostGIS and pgvector: `docker compose up -d`, then `uv run pytest -m integration`; they need no seed and no keys.
+
 The full stack (Postgres, Redis, Gemini and Cohere keys) is under [Getting started](#getting-started).
 
 ## Example queries
@@ -122,7 +124,7 @@ Run one with `uv run python eval/run_parser_eval.py` (each script's docstring ha
 
 **Recorded results.** These numbers come from the original repository's records and were measured on its database and model versions; they were not re-run for this extraction:
 
-- Parser eval, first live run (78 of the then 101 queries, cut short by free-tier quota): global recall 95.8%, hard-constraint recall 97.1%, negation 100%. The bugs that run exposed were fixed and covered by regression tests.
+- Parser eval, a partial run: the first live run stopped after 78 of the 101 queries the set had then, when the free-tier quota ran out. Its figures cover those 78 queries only, not the 141 in the set today: global recall 95.8%, hard-constraint recall 97.1%, negation 100%. The bugs that run exposed were fixed and covered by regression tests.
 - Ranking quality on 354 relevance ratings: the LLM enrichment of the listing texts (cleaned descriptions, summaries, quality scores; not part of this repository) raised mean nDCG@10 from 0.860 to 0.880 with the score weights unchanged.
 - Offline rerank comparison on 60 queries (synthetic, Gemini-judged ratings): nDCG@10 0.810 for the deterministic order, 0.894 for the Gemini rerank and 0.884 for Jev (the 95% interval of the Gemini–Jev difference, −0.039 to +0.018, spans zero), with Jev at about 300 ms and $0.00013 per rerank.
 - Ranking battery on the original project's corpus (2,110 synthetic listings: these 1,800 plus extra towns, with a fifth switched to rentals and their attributes filled in): 0 hard-filter violations across 141 queries, `recommend` latency p50 9 ms / p95 41 ms.
