@@ -40,7 +40,6 @@ from ingovo_search.search.constants import (
     QUERY_EMBEDDING_CACHE_TTL_SECONDS,
     RERANK_DESCRIPTION_MAX_CHARS,
     SOFT_PREF_FIELD,
-    narrator_logger,
     search_logger,
 )
 from ingovo_search.search.context import format_huf, format_number
@@ -432,9 +431,9 @@ async def attach_hero_narratives(  # noqa: PLR0913 -- the scored rows, the query
         )
         narratives = dict(gathered)
     except TimeoutError:
-        narrator_logger.warning(
-            "narrator phase timed out after %sms; serving rows without ai_narrative",
-            narrator_timeout_ms,
+        _logger.warning(
+            "narrator phase timed out; serving rows without ai_narrative",
+            timeout_ms=narrator_timeout_ms,
         )
         narratives = {}
 

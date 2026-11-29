@@ -27,7 +27,7 @@ from ingovo_search.recommender.clarification_policy import Clarification, apply_
 from ingovo_search.recommender.refinement_suggestions import suggest_refinements
 from ingovo_search.recommender.score import ScoredCandidate
 from ingovo_search.search.candidates import expand_scope, score_initial
-from ingovo_search.search.constants import narrator_logger, search_logger
+from ingovo_search.search.constants import search_logger
 from ingovo_search.search.context import build_search_context
 from ingovo_search.search.models import SCORE_VERSION, SearchResponse
 from ingovo_search.search.observability import SearchObservation, count_hard_filters, log_search_observability
@@ -106,11 +106,10 @@ async def _write_search_log(
         # but a commit on a dropped socket or past the command timeout escapes
         # as a raw OSError / TimeoutError, hence the second type.
         await run.deps.db_session.rollback()
-        narrator_logger.warning(
-            "log_search (cache-hit) failed; search served without its SearchLog row"
-            if cache_hit
-            else "log_search failed; search served without its SearchLog row",
-            extra={"query_hash": run.parsed_hash},
+        search_logger.warning(
+            "log_search failed; search served without its SearchLog row",
+            query_hash=run.parsed_hash,
+            cache_hit=cache_hit,
             exc_info=True,
         )
 

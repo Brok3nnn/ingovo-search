@@ -42,6 +42,7 @@ from ingovo_search.api.envelope import install_exception_handlers
 from ingovo_search.api.search import router as search_router
 from ingovo_search.lib.cache import Cache, MemoryCache, embedding_cache_key, normalise_query, search_cache_key, set_json
 from ingovo_search.lib.embedding_models import EMBED_MULTILINGUAL
+from ingovo_search.lib.env import get_settings
 from ingovo_search.lib.session import SessionStore, verify_signed_session_id
 from ingovo_search.recommender.clarification_policy import (
     Clarification,
@@ -58,6 +59,7 @@ from ingovo_search.search.models import SCORE_VERSION, SearchResponse
 from ingovo_search.search.observability import SearchObservation, log_search_observability
 from ingovo_search.search.scopes import administrative_geo_city_scope
 from ingovo_search.search.scoring import (
+    attach_hero_narratives,
     build_scored_candidates,
     compromise_labels,
     public_property_features,
@@ -1320,3 +1322,61 @@ def test_compromise_labels_only_flag_proven_directional_mismatches() -> None:
     # A different, *known* type → "Ház (lakás helyett)".
     house = _make_property("D", transaction_type="rent", property_type="Ház")
     assert "Ház (lakás helyett)" in compromise_labels(house, rent_query)
+
+
+# --- degraded paths that only log ------------------------------------------
+
+
+def test_failed_search_log_write_still_serves_the_search(app: FastAPI, client: TestClient) -> None:
+    """The SearchLog row is analytics: a failed commit is rolled back and logged, the search is served."""
+    db_session = fake_db_session()
+    db_session.commit.side_effect = OSError("connection reset by peer")
+    app.dependency_overrides[get_db_session] = lambda: db_session
+    parsed = ParsedQuery(semantic_query="kétszobás panel")
+    props = [(_make_property("L1"), _make_breakdown(0.9))]
+
+    with (
+        patched_pipeline(parsed=parsed, recommend_return=props, rerank_return=_make_rerank_result(["L1"])),
+        patch("ingovo_search.search.pipeline.search_logger") as mock_logger,
+    ):
+        response = client.post("/api/search", json={"query": "kétszobás panel"})
+
+    assert response.status_code == 200
+    assert [result["listing_id"] for result in response.json()["data"]["results"]] == ["L1"]
+    db_session.rollback.assert_awaited_once()
+    mock_logger.warning.assert_called_once()
+    assert mock_logger.warning.call_args.args == ("log_search failed; search served without its SearchLog row",)
+    fields = mock_logger.warning.call_args.kwargs
+    assert fields["cache_hit"] is False
+    assert fields["exc_info"] is True
+    assert len(fields["query_hash"]) == 64
+
+
+def test_narrator_timeout_serves_the_rows_without_narratives(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A hung narrator call is cut off at AI_SEARCH_NARRATOR_TIMEOUT_MS; the rows go out as they were."""
+    monkeypatch.setenv("AI_SEARCH_NARRATOR_TIMEOUT_MS", "10")
+    get_settings.cache_clear()
+    listing, breakdown = _make_property("L1"), _make_breakdown(0.9)
+    candidate = ScoredCandidate(listing_id="L1", rank=1, score=0.9, match_percent=90, breakdown=breakdown)
+
+    async def _hang(*_args: object, **_kwargs: object) -> None:
+        await asyncio.sleep(30)
+
+    with (
+        patch("ingovo_search.search.scoring.generate_narrative", new=_hang),
+        patch("ingovo_search.search.scoring._logger") as mock_logger,
+    ):
+        served = run_sync(
+            attach_hero_narratives(
+                [candidate],
+                [(listing, breakdown)],
+                ParsedQuery(semantic_query="csendes lakás"),
+                client=AsyncMock(),
+                cache=MemoryCache(),
+            )
+        )
+
+    assert served == [candidate]
+    mock_logger.warning.assert_called_once_with(
+        "narrator phase timed out; serving rows without ai_narrative", timeout_ms=10
+    )

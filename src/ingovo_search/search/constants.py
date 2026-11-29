@@ -1,8 +1,6 @@
-"""The search pipeline's tuning constants, UI labels and loggers."""
+"""The search pipeline's tuning constants, UI labels and logger."""
 
 from __future__ import annotations
-
-import logging
 
 import structlog
 
@@ -65,8 +63,6 @@ RERANK_DESCRIPTION_MAX_CHARS = 280
 HERO_NARRATIVE_COUNT = 10  # how many top results get the full AI narrative
 
 search_logger = structlog.get_logger("ingovo_search.api.search")
-
-narrator_logger = logging.getLogger("ingovo_search.api.search.narrator")
 
 # The two relaxation labels the context chips and the candidate stages share.
 EXPLICIT_LOCATION_EXPANSION_LABEL = "távolabbi terület (jóváhagyva)"
