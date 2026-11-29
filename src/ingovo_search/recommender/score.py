@@ -57,6 +57,10 @@ from ingovo_search.recommender.softpref_rules import SOFTPREF_RULES
 # v0.5 (current): buyer-facing geo precision pass. Geographic intent must dominate
 # over generic text/quality signals, so a Budapest listing cannot outrank a Balaton
 # listing on a Balaton query just because its description is semantically rich.
+#
+# The ten weights sum to 0.94, not 1.0, and nothing normalises them: the passes
+# above changed individual weights, and `compute_score` adds the weighted terms up
+# as they are. `test_weights_sum_within_unit_band` keeps the sum between 0.90 and 1.10.
 WEIGHTS: dict[str, float] = {
     "content": 0.17,
     "factual": 0.08,
