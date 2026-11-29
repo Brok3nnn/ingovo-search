@@ -85,6 +85,18 @@ class SessionContext:
     secret: bytes
     cookie_secure: bool
 
+    @property
+    def user_signed_in(self) -> bool:
+        """Whether something in front of this service marked the request as authenticated.
+
+        Always False here: the repository has no accounts and nothing in it sets
+        ``request.state.user_id``. The check is the hook for an application that
+        mounts these routes behind its own authentication. The flag only keeps
+        signed-in and anonymous responses under separate cache keys and is
+        reported with the ``search_run`` event.
+        """
+        return getattr(self.request.state, "user_id", None) is not None
+
 
 @dataclass(frozen=True, slots=True)
 class StreamHandoff:
@@ -157,7 +169,6 @@ async def _open(
 
     # Count every Gemini call this search makes, by phase, for cost auditing.
     counting_client = CountingLlmClient(deps.llm_client)
-    user_signed_in = getattr(session_ctx.request.state, "user_id", None) is not None
     settings = get_settings()
     rerank_backend = serving_rerank_backend(
         settings.ai_search_rerank_backend,
@@ -187,7 +198,7 @@ async def _open(
         timings={},
         state=state,
         counting_client=counting_client,
-        user_signed_in=user_signed_in,
+        user_signed_in=session_ctx.user_signed_in,
         rerank_backend=rerank_backend,
         rerank_rank_only=settings.ai_search_rerank_rank_only,
         shadow_jev_client=shadow_jev_client,

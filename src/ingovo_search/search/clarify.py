@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import time
 
-from fastapi import Request
-
 from ingovo_search.api.deps import get_jev_client
 from ingovo_search.api.search_session import ClarifyRequest, get_or_create_session_state
 from ingovo_search.lib.env import get_settings
@@ -45,7 +43,7 @@ def _track_answer(payload: ClarifyRequest, state: SessionState) -> None:
     )
 
 
-def _clarify_options(request: Request, state: SessionState) -> SearchOptions:
+def _clarify_options(session_ctx: SessionContext, state: SessionState) -> SearchOptions:
     """The pipeline options of the re-run: the reranker serving this session and its shadow sample."""
     settings = get_settings()
     rerank_backend = serving_rerank_backend(
@@ -54,7 +52,7 @@ def _clarify_options(request: Request, state: SessionState) -> SearchOptions:
         jev_percent=settings.ai_search_rerank_jev_percent,
     )
     return SearchOptions(
-        user_signed_in=getattr(request.state, "user_id", None) is not None,
+        user_signed_in=session_ctx.user_signed_in,
         rerank_rank_only=settings.ai_search_rerank_rank_only,
         rerank_timeout_ms=settings.ai_search_rerank_timeout_ms,
         rerank_backend=rerank_backend,
@@ -92,7 +90,7 @@ async def clarify_search(
     resp = await run_search_pipeline(
         SearchInput(state, raw_parsed),
         deps,
-        _clarify_options(session_ctx.request, state),
+        _clarify_options(session_ctx, state),
         timer=SearchTimer(timings_ms, request_started),
     )
     return ok_with_timings(resp, timings_ms)
