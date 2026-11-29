@@ -23,7 +23,7 @@ uv run pytest                     # the offline suite
 uv run ingovo-search --offline "2 szobás lakás a 13. kerületben 60 millióig"
 ```
 
-Tests: `uv run pytest --cov` runs 1,323 offline tests and reports 91.6% statement coverage (CI fails below 90%). Another 34 integration tests run against Postgres with PostGIS and pgvector, in CI on every push and locally with `docker compose up -d`, then `uv run pytest -m integration`; they need no seed and no keys.
+Tests: `uv run pytest --cov` runs 1,325 offline tests and reports 92.0% statement coverage (CI fails below 90%). Another 34 integration tests run against Postgres with PostGIS and pgvector, in CI on every push and locally with `docker compose up -d`, then `uv run pytest -m integration`; they need no seed and no keys.
 
 The full stack (Postgres, Redis, Gemini and Cohere keys) is under [Getting started](#getting-started).
 
