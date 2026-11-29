@@ -23,7 +23,7 @@ uv run pytest                     # the offline suite
 uv run ingovo-search --offline "2 szobás lakás a 13. kerületben 60 millióig"
 ```
 
-Tests: `uv run pytest --cov` runs 1,323 offline tests and reports 91.6% statement coverage (CI fails below 90%). Another 34 integration tests need Postgres with PostGIS and pgvector: `docker compose up -d`, then `uv run pytest -m integration`; they need no seed and no keys.
+Tests: `uv run pytest --cov` runs 1,323 offline tests and reports 91.6% statement coverage (CI fails below 90%). Another 34 integration tests run against Postgres with PostGIS and pgvector, in CI on every push and locally with `docker compose up -d`, then `uv run pytest -m integration`; they need no seed and no keys.
 
 The full stack (Postgres, Redis, Gemini and Cohere keys) is under [Getting started](#getting-started).
 
@@ -108,7 +108,7 @@ One request (`POST /api/search`) runs [`search/request.py`](src/ingovo_search/se
 
 ## Evals and quality gates
 
-Offline, on every push (CI): lint, strict type checking, and the test suite with a 90% coverage floor. The suite includes golden snapshots of the search orchestration over 12 scenarios ([`tests/golden/`](tests/golden/)), the deterministic parser over all 141 labelled queries, the ranking guardrails, an architecture test that keeps SQL out of the HTTP layer, and a check that the bundled listings carry the property types the SQL filter matches.
+Offline, on every push (CI): lint, strict type checking, and the test suite with a 90% coverage floor. The suite includes golden snapshots of the search orchestration over 12 scenarios ([`tests/golden/`](tests/golden/)), the deterministic parser over all 141 labelled queries, the ranking guardrails, an architecture test that keeps SQL out of the HTTP layer, and a check that the bundled listings carry the property types the SQL filter matches. A separate CI job builds the Postgres image from [`docker/postgres.Dockerfile`](docker/postgres.Dockerfile) and runs the 34 integration tests against it.
 
 The live evals under [`eval/`](eval/) need keys and/or the seeded database, so they run locally, not in CI:
 
@@ -223,7 +223,7 @@ Every variable is optional; the defaults match the local `docker compose` stack.
 - **Extracted from a larger product.** The product's UI (the Next.js components for the search box, the results page and the AI chat) is not part of this repository; neither are the marketplace, accounts, listing management or the listing-level AI chat.
 - **Paid APIs.** Searching needs Gemini and Cohere keys; the Jev reranker needs a TypeSafe key. The offline tests and `--offline` parsing need none.
 - **Demo data, not real inventory.** The listings are synthetic and all for sale, so a rental query (`kiadó`) finds nothing. The LLM enrichment step that filled renovation state, orientation, light and noise scores in the full product is not included, so those columns are empty and their score terms stay neutral. With no user feedback recorded, the pooled-feedback term is zero, and named regions ("Balaton north shore") start from an LLM hint instead of learned centroids.
-- **Integration tests need the local database.** The 34 tests in `tests/integration/` need only `docker compose up -d`: they create their own tables and rows, so no seed or API key is needed. All of them pass; CI runs only the offline suite.
+- **Integration tests need a database.** The 34 tests in `tests/integration/` run against Postgres with [`db/schema.sql`](src/ingovo_search/db/schema.sql) applied; they insert their own rows and use mock model clients, so they need no seed and no API key. CI runs them on every push, in the `Tests (integration, Postgres)` job of [`ci.yml`](.github/workflows/ci.yml); locally they need only `docker compose up -d`.
 - **Hungarian product copy.** User-facing strings (clarification questions, chips, some error messages) are Hungarian, like the product.
 - **No authentication.** Sessions are anonymous signed cookies; the original product's accounts are out of scope.
 
