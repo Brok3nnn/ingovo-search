@@ -1,6 +1,6 @@
 # ingovo-search
 
-Natural-language property search for Hungarian real estate: type what you want the way you would say it, get listings ranked by fit, each with a match percentage that is never higher than the listing's own score.
+Search for Hungarian property listings in plain language: you write a sentence in Hungarian describing the home you want and get back a ranked list of listings, each with a match percentage and a score per criterion (location, price, area, rooms, property type, preferences, text similarity) showing where it fits and where it falls short.
 
 [![CI](https://github.com/Brok3nnn/ingovo-search/actions/workflows/ci.yml/badge.svg)](https://github.com/Brok3nnn/ingovo-search/actions/workflows/ci.yml)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
@@ -31,8 +31,8 @@ The product is Hungarian, so the parser, its prompts and the test cases are Hung
 
 | Query | In English |
 |---|---|
-| `téglalakás Budán 80 millió alatt, erkéllyel` | a brick flat in Buda under 80 million HUF, with a balcony |
 | `2 szobás lakás a 13. kerületben 60 millióig` | a 2-room flat in the 13th district, up to 60 million HUF |
+| `téglalakás Budán 80 millió alatt, erkéllyel` | a brick flat in Buda under 80 million HUF, with a balcony |
 | `csendes családi ház kerttel Debrecen környékén` | a quiet family house with a garden around Debrecen |
 | `garzon Budapesten 30 millió alatt` | a studio flat in Budapest under 30 million HUF |
 | `lakás a Deák Ferenc tér 2 kilométeres körzetében` | a flat within 2 km of Deák Ferenc tér |
@@ -41,22 +41,28 @@ The product is Hungarian, so the parser, its prompts and the test cases are Hung
 What the parser makes of the first one, offline (no keys, no database):
 
 ```console
-$ uv run ingovo-search --offline "téglalakás Budán 80 millió alatt, erkéllyel"
+$ uv run ingovo-search --offline "2 szobás lakás a 13. kerületben 60 millióig"
 parsed query:
 {
   "hard_filters": {
     "city": "Budapest",
+    "district_in": [
+      "13"
+    ],
     "transaction_type": "sale",
     "property_type_in": [
       "Lakás"
     ],
-    "price_huf_max": 80000000
+    "rooms": 2,
+    "price_huf_max": 60000000
   },
-  "semantic_query": "téglalakás Budán 80 millió alatt, erkéllyel"
+  "semantic_query": "2 szobás lakás a 13. kerületben 60 millióig"
 }
 ```
 
-That is the deterministic fallback parser. The Gemini parser also reads "Budán" as the Buda side of the river (`geo_hints.side_of_river`) and "erkéllyel" as the `balcony` soft preference.
+Every part of the sentence became a hard filter: the 13th district (which implies Budapest), a flat (`Lakás`), two rooms and a ceiling of 60 million HUF; a query that does not ask to rent is a sale. A full search parses a query this simple by the same rules (the fast path), with no model call.
+
+`--offline` runs only those rules, and they stop at what they can read exactly. For the second example they find the price ceiling, the property type and, from "Budán", the city; that "Budán" also means the Buda side of the river (`geo_hints.side_of_river`) and that "erkéllyel" asks for a balcony (the `balcony` soft preference) is left to the Gemini parser.
 
 ## Architecture
 
