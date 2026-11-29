@@ -1,6 +1,6 @@
 [project]
 name = "ingovo-search"
-version = "1.0.0"
+version = "1.0.1"
 description = "Natural-language property search: an LLM query parser, PostGIS hard filters, pgvector retrieval, an LLM rerank and a per-listing match score."
 readme = "README.md"
 license = "AGPL-3.0-only"
